@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Secret Login — Medicine Expiry & Sharing (Captain)</title>
+
+  <style>
+    :root {
+      --bg1: #0f172a;
+      --bg2: #0b1220;
+      --card: rgba(255,255,255,0.06);
+      --accent: #7c3aed;
+      --accent-2: #06b6d4;
+      --text: #e6eef8;
+      --muted: rgba(230,238,248,0.72);
+      --safe: #16a34a;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --glass: rgba(255,255,255,0.02);
+      --input-bg: rgba(255,255,255,0.02);
+      --border: rgba(255,255,255,0.06);
+    }
+
+    html[data-theme="light"] {
+      --bg1: #f7f9fc;
+      --bg2: #ffffff;
+      --card: rgba(0,0,0,0.04);
+      --accent: #6d28d9;
+      --accent-2: #0891b2;
+      --text: #111827;
+      --muted: rgba(0,0,0,0.6);
+      --glass: rgba(0,0,0,0.02);
+      --input-bg: rgba(0,0,0,0.02);
+      --border: rgba(0,0,0,0.1);
+    }
+
+    /* Apply universally */
+    html, body {
+      background: linear-gradient(180deg, var(--bg1), var(--bg2));
+      color: var(--text);
+      height: 100%;
+      margin: 0;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      background:
+        radial-gradient(1200px 800px at 10% 10%, rgba(124,58,237,0.12), transparent 8%),
+        radial-gradient(900px 600px at 90% 90%, rgba(14,165,233,0.06), transparent 8%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      transition: background 300ms ease, color 300ms ease;
+    }
+
+    .card, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    input, select, textarea {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 15px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      outline: none;
+      box-shadow: inset 0 -6px 18px rgba(2,6,23,0.2);
+      transition: transform .12s ease, border-color .12s ease;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    input:focus { 
+      transform: translateY(-2px); 
+      border-color: rgba(124,58,237,0.9);
+    }
+
+    .btn {
+      color: var(--bg2);
+      width: 100%;
+      padding: 12px 14px;
+      background: linear-gradient(90deg,var(--accent), var(--accent-2));
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 15px;
+      box-shadow: 0 10px 30px rgba(124,58,237,0.18);
+      user-select: none;
+    }
+    .btn.small {
+      width: auto;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      box-shadow: none;
+    }
+
+    .note {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Top ticker */
+    .top-banner {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 140;
+      user-select: none;
+      backdrop-filter: blur(4px);
+    }
+    .ticker {
+      background: linear-gradient(90deg, rgba(0,0,0,0.08), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.04);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 26px;
+      color: var(--text);
+      letter-spacing: 0.3px;
+      box-shadow: 0 6px 18px rgba(2,6,23,0.6);
+      display:flex;
+      gap:8px;
+      align-items:center;
+      min-width:220px;
+      justify-content:center;
+    }
+    .typed-static { opacity: 0.95; }
+    .typed-name { min-width:120px; display:inline-block; white-space:nowrap; font-family: monospace; }
+    .cursor { display:inline-block; width: 9px; height:24px; margin-left:6px; background: rgba(255,255,255,0.85); border-radius:2px; opacity:0.9; animation: blink 1s steps(2,start) infinite; vertical-align: middle; }
+    @keyframes blink { 50%{ opacity:0; } }
+
+    /* Layout */
+    .wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 20px;
+      box-sizing: border-box;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 920px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 18px 40px rgba(2,6,23,0.6);
+      border: 1px solid rgba(255,255,255,0.04);
+      backdrop-filter: blur(6px);
+      transition: max-width 300ms ease, padding 300ms ease;
+      position: relative;
+      overflow: visible;
+    }
+
+    .card.dashboard-active { max-width: 1100px; padding: 26px; }
+
+    .logo { display:flex; gap:10px; align-items:center; margin-bottom: 12px; }
+    .logo .dot { width:44px; height:44px; border-radius:10px; background: linear-gradient(135deg,var(--accent), var(--accent-2)); display:flex; align-items:center; justify-content:center; font-weight:700; color:white; font-size:18px; box-shadow:0 8px 20px rgba(124,58,237,0.18); }
+    h2 { margin:0 0 8px 0; font-size:20px; }
+    p.lead { margin:0 0 18px 0; color: var(--muted); font-size:14px; }
+
+    /* form inputs - keep original style */
+    .field { margin-bottom:14px; }
+
+    /* Dashboard layout: left (list) & right (form) */
+    .grid { display: grid; grid-template-columns: 1fr 380px; gap:18px; align-items:start; }
+    .panel { background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02)); padding:16px; border-radius:10px; border:1px solid rgba(255,255,255,0.03); }
+    .med-list { max-height: 420px; overflow:auto; padding-right:6px; }
+    .med-item { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px; border-radius:8px; margin-bottom:10px; background:rgba(255,255,255,0.01); border:1px solid rgba(255,255,255,0.02); }
+    .med-left { display:flex; gap:10px; align-items:center; min-width:0; }
+    .pill { width:52px; height:52px; border-radius:10px; background: rgba(255,255,255,0.03); display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff; font-size:15px; flex-shrink:0; }
+    .med-info { overflow:hidden; }
+    .med-info b { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+    .muted { color: var(--muted); font-size:13px; }
+    .actions { display:flex; gap:8px; align-items:center; }
+    .btn-small { padding:8px 10px; border-radius:8px; border:none; cursor:pointer; font-weight:700; background:rgba(255,255,255,0.03); color:var(--text); }
+    .status-dot { width:12px; height:12px; border-radius:50%; display:inline-block; margin-right:8px; vertical-align:middle; }
+
+    .detail { margin-top:12px; padding:12px; border-radius:8px; border:1px solid rgba(255,255,255,0.03); background: rgba(255,255,255,0.02); }
+
+    /* Controls row */
+    .controls { display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+    .search { flex:1; min-width:220px; }
+    .small-select { width:160px; }
+
+    /* Theme toggle (top-right inside card) */
+    .top-controls { position:absolute; top:18px; right:18px; display:flex; gap:8px; align-items:center; pointer-events:auto; }
+
+    .theme-btn {
+      background: rgba(0,0,0,0.16);
+      border:1px solid rgba(255,255,255,0.04);
+      color:var(--text);
+      padding:8px 10px;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:700;
+      user-select: none;
+    }
+
+    /* Responsive */
+    @media (max-width:900px) { 
+      .grid { grid-template-columns: 1fr; } 
+      .card { max-width: 540px; padding:18px; } 
+      .top-controls { position: static; margin-top:8px; } 
+      .ticker { font-size:18px; } 
+    }
+
+    /* subtle floating for style */
+    .float { animation: floaty 6s ease-in-out infinite; }
+    @keyframes floaty { 0%{transform:translateY(0);}50%{transform:translateY(-6px);}100%{transform:translateY(0);} }
+  </style>
+</head>
+<body>
+  <div class="top-banner">
+    <div class="ticker" aria-hidden="true">
+      <span class="typed-static">Created&nbsp;by&nbsp;</span>
+      <span class="typed-name" id="typedName"></span>
+      <span class="cursor" id="tickerCursor" aria-hidden="true"></span>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="card float" id="loginCard" role="main" aria-labelledby="loginTitle">
+      <div class="logo">
+        <div class="dot">CW</div>
+        <div>
+          <h2 id="loginTitle">Login — Secret Area</h2>
+          <p class="lead">Enter the secret code to reveal the hidden Medicine Manager.</p>
+        </div>
+      </div>
+
+      <!-- top controls (theme toggle + optional) -->
+      <div class="top-controls" aria-hidden="false" id="topControls" style="display:none;">
+        <button id="themeToggle" class="theme-btn" title="Toggle theme">🌙</button>
+      </div>
+
+      <!-- LOGIN FORM (secret area box) -->
+      <div id="loginForm">
+        <div class="field">
+          <input type="password" id="password" placeholder="Enter password" aria-label="password" autocomplete="off" />
+        </div>
+        <div class="field">
+          <button class="btn" id="loginBtn">Enter</button> 
+
+        </div>
+        <div class="note" id="message"> This is Medicine Expiry and Reminder & Sharing App </div>
+      </div>
+
+      <!-- DASHBOARD CONTENT (hidden until unlock) -->
+      <div id="content" aria-live="polite" role="region" aria-label="Medicine manager area" style="display:none;">
+        <h3>Welcome, Captain!</h3>
+        <p class="muted">Manage medicines, schedule advanced alerts and share when needed.</p>
+
+        <!-- Controls: Search, Category filter, Sort -->
+        <div style="margin-top:10px;" class="panel">
+          <div class="controls">
+            <input id="searchInput" class="search" type="text" placeholder="Search medicine by name..." aria-label="Search medicines" />
+            <select id="categoryFilter" class="small-select" aria-label="Filter by category">
+              <option value="All">All categories</option>
+              <option value="Tablet">Tablet</option>
+              <option value="Syrup">Syrup</option>
+              <option value="Injection">Injection</option>
+              <option value="Ointment">Ointment</option>
+              <option value="Drops">Drops</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="sortSelect" class="small-select" aria-label="Sort by">
+              <option value="expiry_asc">Sort: Expiry ↑</option>
+              <option value="expiry_desc">Sort: Expiry ↓</option>
+              <option value="name_asc">Sort: Name A→Z</option>
+            </select>
+            <button class="btn small" id="clearFilters">Clear</button>
+          </div>
+        </div>
+
+        <!-- Dashboard layout -->
+        <div class="grid" style="margin-top:12px;">
+          <!-- LEFT: medicines list -->
+          <div class="panel">
+            <h4 style="margin:0 0 10px 0;">Medicine List</h4>
+            <div id="medList" class="med-list" aria-live="polite"></div>
+            <div id="noMeds" class="muted" style="margin-top:8px;">No medicines added yet.</div>
+            <div style="margin-top:10px;font-size:13px;color:var(--muted);">
+              Tip: Colors → <span style="display:inline-block;width:10px;height:10px;background:var(--safe);border-radius:50%;margin:0 6px;vertical-align:middle;"></span>Safe
+              <span style="display:inline-block;width:10px;height:10px;background:var(--warn);border-radius:50%;margin:0 6px;vertical-align:middle;"></span>Near expiry
+              <span style="display:inline-block;width:10px;height:10px;background:var(--danger);border-radius:50%;margin:0 6px;vertical-align:middle;"></span>Expired
+            </div>
+          </div>
+
+          <!-- RIGHT: add form & upcoming alerts -->
+          <div class="panel">
+            <h4 style="margin:0 0 10px 0;">Add Medicine</h4>
+
+            <label class="muted" for="medName">Medicine name</label>
+            <input type="text" id="medName" placeholder="Ex: Paracetamol" aria-label="Medicine name" autocomplete="off" />
+
+            <div style="height:8px;"></div>
+            <label class="muted" for="medExpiry">Expiry date</label>
+            <input type="date" id="medExpiry" aria-label="Expiry date" />
+
+            <div style="height:8px;"></div>
+            <label class="muted" for="medQty">Quantity</label>
+            <input type="number" id="medQty" min="1" placeholder="1" aria-label="Quantity" />
+
+            <div style="height:8px;"></div>
+            <label class="muted" for="medCategory">Category</label>
+            <select id="medCategory" aria-label="Category">
+              <option>Tablet</option>
+              <option>Syrup</option>
+              <option>Injection</option>
+              <option>Ointment</option>
+              <option>Drops</option>
+              <option>Other</option>
+            </select>
+
+            <div style="height:10px;"></div>
+            <label class="muted">Reminders (select one or more)</label>
+            <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+              <label style="font-size:13px;"><input type="checkbox" class="rem-offset" value="1"> 1 day</label>
+              <label style="font-size:13px;"><input type="checkbox" class="rem-offset" value="7"> 7 days</label>
+              <label style="font-size:13px;"><input type="checkbox" class="rem-offset" value="15"> 15 days</label>
+            </div>
+            <div style="height:10px;"></div>
+
+            <button class="btn" id="addMedBtn">Add & Schedule Alerts</button>
+
+            <div style="height:18px;"></div>
+            <h4 style="margin:0 0 6px 0;">Upcoming Alerts</h4>
+            <div id="upcoming" class="muted">No upcoming alerts.</div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;text-align:center;font-size:13px;color:var(--muted)">
+          Note: Alerts try to use browser notifications (permission asked). Scheduled alerts run while page is open; stored alerts persist and will be re-scheduled when you open the page again.<br><u>Created By<big><b> NISHESH VIMAL</u></b></big>
+          <br><a href="https://www.instagram.com/deadlist_player/" target="_blank" style="display:inline-block; padding:10px 20px; background: #6d28d9; color:#fff;border-radius: 8px; text-decoration: none; font-weight: bold;">About more details</a>
+        </div>
+      </div> <!-- end content -->
+    </div> <!-- end card -->
+  </div> <!-- end wrap -->
+
+  <script>
+    /**********************
+     *  Helper constants
+     **********************/
+    const STORAGE_KEY = "medicines_v3";
+    const DEFAULT_OFFSETS = [10]; // backwards-compatible default if user selects nothing
+
+    /**********************
+     * Get elements
+     **********************/
+    const passInput = document.getElementById("password");
+    const loginBtn = document.getElementById("loginBtn");
+    const content = document.getElementById("content");
+    const loginForm = document.getElementById("loginForm");
+    const message = document.getElementById("message");
+    const loginCard = document.getElementById("loginCard");
+    const topControls = document.getElementById("topControls");
+    const themeToggle = document.getElementById("themeToggle");
+
+    // Dashboard
+    const medListEl = document.getElementById("medList");
+    const noMedsEl = document.getElementById("noMeds");
+    const addMedBtn = document.getElementById("addMedBtn");
+    const medNameEl = document.getElementById("medName");
+    const medExpiryEl = document.getElementById("medExpiry");
+    const medQtyEl = document.getElementById("medQty");
+    const medCategoryEl = document.getElementById("medCategory");
+    const upcomingEl = document.getElementById("upcoming");
+
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const sortSelect = document.getElementById("sortSelect");
+    const clearFiltersBtn = document.getElementById("clearFilters");
+
+    // Typed ticker elements
+    const typedEl = document.getElementById("typedName");
+    const cursorEl = document.getElementById("tickerCursor");
+
+    // In-memory timers: keys like `${medId}_${offset}` to allow multiple offsets
+    const timers = {};
+
+    /**********************
+     * Password (kept obfuscated)
+     **********************/
+    const encodedPassword = "MTIzNDU="; // base64 of "12345"
+    const correctPassword = atob(encodedPassword);
+
+    /**********************
+     * Utility functions
+     **********************/
+    function showTemp(msg, ok=true) {
+      message.textContent = msg;
+      message.style.color = ok ? "" : "#ffb4b4";
+      setTimeout(() => {
+        message.textContent = " This is Medicine Expiry and Reminder & Sharing App ";
+        message.style.color = "";
+      }, 3000);
+    }
+
+    // parse YYYY-MM-DD to Date at midday
+    function parseDateVal(v) {
+      if (!v) return null;
+      const [y,m,d] = v.split("-");
+      return new Date(y, m-1, d, 12, 0, 0);
+    }
+
+    function daysLeft(expiryDate) {
+      const now = new Date();
+      // zero time-of-day for both
+      const a = Date.UTC(expiryDate.getFullYear(), expiryDate.getMonth(), expiryDate.getDate());
+      const b = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.ceil((a - b) / (24*60*60*1000));
+    }
+
+    function saveMedicines(meds) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(meds));
+    }
+    function loadMedicinesFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        return JSON.parse(raw);
+      } catch (e) { return []; }
+    }
+
+    /**********************
+     * Notifications
+     **********************/
+    function setupNotificationPermission() {
+      if (!("Notification" in window)) return;
+      if (Notification.permission === "default") {
+        Notification.requestPermission().then(perm => {});
+      }
+    }
+
+    function showNotification(title, body) {
+      if ("Notification" in window && Notification.permission === "granted") {
+        try { new Notification(title, { body }); }
+        catch (e) { alert(title + "\n\n" + body); }
+      } else {
+        alert(title + "\n\n" + body);
+      }
+    }
+
+    /**********************
+     * Render & Filters
+     **********************/
+    function applyFiltersAndSort(meds) {
+      const q = (searchInput.value || "").trim().toLowerCase();
+      const cat = categoryFilter.value;
+      let filtered = meds.filter(m => {
+        const nameMatch = m.name.toLowerCase().includes(q);
+        const catMatch = (cat === "All") || (m.category === cat);
+        return nameMatch && catMatch;
+      });
+
+      const sortVal = sortSelect.value;
+      if (sortVal === "expiry_asc") {
+        filtered.sort((a,b) => new Date(a.expiry) - new Date(b.expiry));
+      } else if (sortVal === "expiry_desc") {
+        filtered.sort((a,b) => new Date(b.expiry) - new Date(a.expiry));
+      } else if (sortVal === "name_asc") {
+        filtered.sort((a,b) => a.name.localeCompare(b.name));
+      }
+
+      return filtered;
+    }
+
+    function renderMedicines() {
+      const meds = loadMedicinesFromStorage();
+      const filtered = applyFiltersAndSort(meds);
+      medListEl.innerHTML = "";
+      if (!filtered.length) {
+        noMedsEl.style.display = "block";
+        upcomingEl.textContent = "No upcoming alerts.";
+        return;
+      }
+      noMedsEl.style.display = "none";
+
+      const upcomingEvents = [];
+
+      filtered.forEach(m => {
+        const expiry = new Date(m.expiry);
+        const dleft = daysLeft(expiry);
+
+        // status color
+        let status = "safe";
+        if (dleft <= 0) status = "expired";
+        else if (dleft <= 7) status = "near";
+        else status = "safe";
+
+        // create item
+        const item = document.createElement("div");
+        item.className = "med-item";
+        item.dataset.id = m.id;
+
+        // left
+        const left = document.createElement("div");
+        left.className = "med-left";
+        const pill = document.createElement("div");
+        pill.className = "pill";
+        pill.textContent = m.name.slice(0,2).toUpperCase();
+
+        const info = document.createElement("div");
+        info.className = "med-info";
+        const nameEl = document.createElement("b");
+        nameEl.textContent = m.name + ` (${m.category})`;
+        const meta = document.createElement("div");
+        meta.className = "muted";
+        meta.textContent = `Expiry: ${expiry.toLocaleDateString()} • Qty: ${m.qty}`;
+
+        info.appendChild(nameEl);
+        info.appendChild(meta);
+        left.appendChild(pill);
+        left.appendChild(info);
+
+        // right
+        const right = document.createElement("div");
+        right.className = "actions";
+
+        const dot = document.createElement("span");
+        dot.className = "status-dot";
+        dot.style.background = status === "safe" ? "var(--safe)" : status === "near" ? "var(--warn)" : "var(--danger)";
+
+        const alertBtn = document.createElement("button");
+        alertBtn.className = "btn-small";
+        alertBtn.textContent = "Alert";
+        alertBtn.addEventListener("click", () => showMedDetail(m.id));
+
+        const removeBtn = document.createElement("button");
+        removeBtn.className = "btn-small";
+        removeBtn.textContent = "Remove";
+        removeBtn.addEventListener("click", () => removeMed(m.id));
+
+        right.appendChild(dot);
+        right.appendChild(alertBtn);
+        right.appendChild(removeBtn);
+
+        item.appendChild(left);
+        item.appendChild(right);
+
+        // if near or expired show inline detail
+        if (status === "near" || status === "expired") {
+          const detail = document.createElement("div");
+          detail.className = "detail";
+          detail.style.borderLeft = `4px solid ${ status === "near" ? "var(--warn)" : "var(--danger)" }`;
+          detail.innerHTML = `<strong style="display:block;margin-bottom:6px;">Status: ${status === "near" ? "Expiring soon" : "Expired"}</strong>
+                              <div style="font-size:13px;color:var(--muted)">Expiry: ${expiry.toLocaleDateString()}</div>`;
+          item.appendChild(detail);
+        }
+
+        medListEl.appendChild(item);
+
+        // Create upcoming events list for display
+        if (Array.isArray(m.alerts)) {
+          m.alerts.forEach(offset => {
+            const alertTime = new Date(m.expiry);
+            alertTime.setDate(alertTime.getDate() - offset);
+            const now = new Date();
+            if (alertTime > now) {
+              upcomingEvents.push(`${m.name} — ${offset}d before → ${alertTime.toLocaleDateString()}`);
+            }
+          });
+        }
+      });
+
+      upcomingEl.textContent = upcomingEvents.length ? upcomingEvents.join("; ") : "No upcoming alerts.";
+    }
+
+    /**********************
+     * Show medicine detail modal (Alert button)
+     **********************/
+    function showMedDetail(id) {
+      const meds = loadMedicinesFromStorage();
+      const m = meds.find(x => x.id === id);
+      if (!m) return;
+      const expiry = new Date(m.expiry);
+      const dleft = daysLeft(expiry);
+      const status = dleft <= 0 ? "Expired" : dleft <= 7 ? "Expiring soon" : "Safe";
+      const color = dleft <= 0 ? "var(--danger)" : dleft <= 7 ? "var(--warn)" : "var(--safe)";
+
+      const overlay = document.createElement("div");
+      overlay.style.position = "fixed";
+      overlay.style.left = 0; overlay.style.top = 0; overlay.style.width = "100%"; overlay.style.height = "100%";
+      overlay.style.display = "flex"; overlay.style.alignItems = "center"; overlay.style.justifyContent = "center";
+      overlay.style.background = "rgba(2,6,23,0.6)"; overlay.style.zIndex = 9999;
+      overlay.addEventListener("click", () => document.body.removeChild(overlay));
+
+      const box = document.createElement("div");
+      box.style.background = "linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))";
+      box.style.padding = "18px"; box.style.borderRadius = "10px"; box.style.border = "1px solid rgba(255,255,255,0.03)";
+      box.style.minWidth = "320px"; box.style.color = "var(--text)";
+      box.addEventListener("click", e => e.stopPropagation());
+
+      const alertList = (m.alerts && m.alerts.length) ? m.alerts.map(a => `${a} day(s) before`).join(", ") : "Default (10 days)";
+
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div><strong style="font-size:18px">${m.name}</strong><div style="font-size:13px;color:var(--muted)">${expiry.toLocaleDateString()}</div></div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end">
+            <div style="display:flex;align-items:center"><span style="width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:8px;background:${color}"></span><span style="font-weight:700">${status}</span></div>
+            <div style="margin-top:8px;color:var(--muted);font-size:13px">Qty: ${m.qty}</div>
+          </div>
+        </div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">Reminders: ${alertList}</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn-small" id="dismissBtn">Close</button>
+          <button class="btn-small" id="sendNowBtn">Send Test Alert</button>
+        </div>
+      `;
+
+      overlay.appendChild(box);
+      document.body.appendChild(overlay);
+
+      document.getElementById("dismissBtn").addEventListener("click", () => document.body.removeChild(overlay));
+      document.getElementById("sendNowBtn").addEventListener("click", () => {
+        showNotification(`Alert: ${m.name}`, `Expiry: ${expiry.toLocaleDateString()} • Qty: ${m.qty}`);
+      });
+    }
+
+    /**********************
+     * Add / Remove medicines
+     **********************/
+    function addMedicine(name, expiryDate, qty, category, offsets) {
+      if (!name || !expiryDate) { showTemp("Please provide name and expiry.", false); return; }
+      const meds = loadMedicinesFromStorage();
+      const id = 'm' + Date.now() + Math.floor(Math.random()*1000);
+      const alerts = (offsets && offsets.length) ? offsets.map(x=>Number(x)) : DEFAULT_OFFSETS.slice();
+      const obj = { id, name: name.trim(), expiry: expiryDate.toISOString(), qty: Number(qty||1), category: category || "Other", alerts, createdAt: new Date().toISOString() };
+      meds.push(obj);
+      saveMedicines(meds);
+      scheduleAlertsForMed(obj);
+      renderMedicines();
+      showTemp("Medicine added and alerts scheduled.", true);
+    }
+
+    function removeMed(id) {
+      let meds = loadMedicinesFromStorage();
+      meds = meds.filter(m => m.id !== id);
+      saveMedicines(meds);
+      // clear timers for that med
+      Object.keys(timers).forEach(k => { if (k.startsWith(id + "_")) { clearTimeout(timers[k]); delete timers[k]; } });
+      renderMedicines();
+      showTemp("Medicine removed.", true);
+    }
+
+    /**********************
+     * Scheduling alerts
+     **********************/
+    function scheduleAlertsForMed(m) {
+      // clear existing timers for this med
+      Object.keys(timers).forEach(k => { if (k.startsWith(m.id + "_")) { clearTimeout(timers[k]); delete timers[k]; } });
+
+      const expiry = new Date(m.expiry);
+      const now = new Date();
+      const offsets = Array.isArray(m.alerts) && m.alerts.length ? m.alerts : DEFAULT_OFFSETS;
+
+      offsets.forEach(offset => {
+        const alertTime = new Date(expiry);
+        alertTime.setDate(alertTime.getDate() - Number(offset));
+        const ms = alertTime - now;
+        const timerKey = `${m.id}_${offset}`;
+
+        if (ms <= 0) {
+          // if the alert time already passed, but not expired, send immediate notification once
+          if (expiry > now) {
+            showNotification(`Reminder (${offset}d): ${m.name}`, `Expiry: ${expiry.toLocaleDateString()} • Qty: ${m.qty}`);
+          }
+        } else {
+          // schedule
+          try {
+            const tid = setTimeout(() => {
+              showNotification(`Reminder (${offset}d): ${m.name}`, `Expiry: ${expiry.toLocaleDateString()} • Qty: ${m.qty}`);
+              delete timers[timerKey];
+            }, ms);
+            timers[timerKey] = tid;
+          } catch (e) {
+            // in some rare environments setTimeout with very large ms may fail — fallback to noting it
+            console.warn("Failed to schedule setTimeout", e);
+          }
+        }
+      });
+    }
+
+    function scheduleAllAlerts() {
+      const meds = loadMedicinesFromStorage();
+      meds.forEach(m => scheduleAlertsForMed(m));
+    }
+
+    /**********************
+     * Load & init
+     **********************/
+    function loadMedicines() {
+      renderMedicines();
+      scheduleAllAlerts();
+    }
+
+    /**********************
+     * Event handlers binding
+     **********************/
+    addMedBtn.addEventListener("click", () => {
+      const name = medNameEl.value;
+      const parsed = parseDateVal(medExpiryEl.value);
+      const qty = medQtyEl.value || 1;
+      const category = medCategoryEl.value;
+      const offsetsEls = document.querySelectorAll(".rem-offset:checked");
+      const offsets = Array.from(offsetsEls).map(n => n.value);
+      if (!parsed) { showTemp("Please choose a valid expiry date.", false); return; }
+      addMedicine(name, parsed, qty, category, offsets);
+      medNameEl.value = ""; medExpiryEl.value = ""; medQtyEl.value = "";
+      document.querySelectorAll(".rem-offset").forEach(c => c.checked = false);
+    });
+
+    // search, filter, sort -> re-render on change
+    [searchInput, categoryFilter, sortSelect].forEach(el => {
+      el.addEventListener("input", () => renderMedicines());
+      el.addEventListener("change", () => renderMedicines());
+    });
+
+    clearFiltersBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      categoryFilter.value = "All";
+      sortSelect.value = "expiry_asc";
+      renderMedicines();
+    });
+
+    // storage sync (if user has multiple tabs)
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) loadMedicines();
+    });
+
+    /**********************
+     * Login / unlock behavior
+     **********************/
+    function checkPassword() {
+      const v = passInput.value;
+      if (v === correctPassword) {
+        // animate hiding login form / secret box & show dashboard
+        loginForm.style.transition = "opacity 400ms ease, transform 400ms ease, height 400ms ease";
+        loginForm.style.opacity = 0;
+        loginForm.style.transform = "translateY(-10px)";
+        setTimeout(() => { loginForm.style.display = "none"; }, 420);
+
+        // show top controls and content after small delay
+        setTimeout(() => {
+          content.style.display = "block";
+          loginCard.classList.add("dashboard-active");
+          topControls.style.display = "flex";
+          // focus search field
+          setTimeout(()=> { searchInput.focus(); }, 80);
+          setupNotificationPermission();
+          loadMedicines();
+          showTemp("Login successful! Welcome.", true);
+        }, 450);
+      } else {
+        showTemp("Password incorrect! Try again.", false);
+        loginCard.animate([
+          { transform: "translateX(0)" },
+          { transform: "translateX(-8px)" },
+          { transform: "translateX(8px)" },
+          { transform: "translateX(0)" }
+        ], { duration: 300, easing: "ease-in-out" });
+      }
+    }
+    loginBtn.addEventListener("click", checkPassword);
+    passInput.addEventListener("keydown", function(e){ if (e.key === "Enter") checkPassword(); });
+
+    /**********************
+     * Theme toggle
+     **********************/
+    // Use html data-theme attribute to toggle theme
+    function getInitialTheme() {
+      return localStorage.getItem("app_theme") === "light" ? "light" : "dark";
+    }
+    function applyTheme(theme) {
+      const htmlEl = document.documentElement;
+      htmlEl.setAttribute("data-theme", theme);
+      themeToggle.textContent = theme === "light" ? "☀️" : "🌙";
+      localStorage.setItem("app_theme", theme);
+    }
+    themeToggle.addEventListener("click", () => {
+      const currentTheme = document.documentElement.getAttribute("data-theme");
+      const next = currentTheme === "light" ? "dark" : "light";
+      applyTheme(next);
+    });
+    // Apply saved theme on load
+    applyTheme(getInitialTheme());
+
+    /**********************
+     * Typed ticker (keeps original effect)
+     **********************/
+    (function typeWithBackspace(){
+      const nameText = "Code warriors";
+      const el = typedEl;
+      const cursor = cursorEl;
+      const typeSpeed = 110;
+      const backSpeed = 70;
+      const holdAfterTyped = 1200;
+      const holdAfterDeleted = 300;
+      let idx = 0;
+      let typing = true;
+      function typeStep() {
+        if (typing) {
+          el.textContent = nameText.slice(0, idx + 1);
+          idx++;
+          if (idx === nameText.length) {
+            setTimeout(() => { typing = false; typeStep(); }, holdAfterTyped);
+          } else { setTimeout(typeStep, typeSpeed); }
+        } else {
+          el.textContent = nameText.slice(0, idx - 1);
+          idx--;
+          if (idx === 0) {
+            setTimeout(() => { typing = true; typeStep(); }, holdAfterDeleted);
+          } else { setTimeout(typeStep, backSpeed); }
+        }
+      }
+      setTimeout(typeStep, 600);
+      document.addEventListener('visibilitychange', function(){
+        cursor.style.animationPlayState = document.hidden ? 'paused' : 'running';
+      });
+    })();
+
+    /**********************
+     * Initialize basic UI state (don't auto-open dashboard)
+     **********************/
+    window.addEventListener("load", () => { passInput.focus(); });
+  </script>
+</body>
+</html>
